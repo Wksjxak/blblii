@@ -718,9 +718,15 @@ class AppPrefs(context: Context) {
         }
 
     var playerAutoSkipServerBaseUrl: String
-        get() =
-            normalizePlayerAutoSkipServerBaseUrl(prefs.getString(KEY_PLAYER_AUTO_SKIP_SERVER_BASE_URL, null))
-                ?: DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL
+        get() {
+            val stored = normalizePlayerAutoSkipServerBaseUrl(prefs.getString(KEY_PLAYER_AUTO_SKIP_SERVER_BASE_URL, null))
+            if (stored != null && isLegacyPlayerAutoSkipServerBaseUrl(stored)) {
+                // 旧版默认地址已停止服务（空降助手服务因合规通知下线），清掉存储回到新默认
+                prefs.edit().remove(KEY_PLAYER_AUTO_SKIP_SERVER_BASE_URL).apply()
+                return DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL
+            }
+            return stored ?: DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL
+        }
         set(value) {
             val normalized = normalizePlayerAutoSkipServerBaseUrl(value) ?: DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL
             if (normalized == DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL) {
@@ -1556,8 +1562,15 @@ class AppPrefs(context: Context) {
         val PLAYER_HOLD_SCRUB_SECONDS_OPTIONS: Set<Int> = linkedSetOf(5, 8, 10, 12, 15, 17, 20, 22, 25, 27, 30)
         const val PLAYER_HOLD_SCRUB_SECONDS_DEFAULT = 10
 
-        const val DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL = "https://bsbsb.top"
-        const val FALLBACK_PLAYER_AUTO_SKIP_SERVER_BASE_URL = "http://154.222.28.109"
+        const val DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL = "https://bsb.wuyuan.dev"
+        const val FALLBACK_PLAYER_AUTO_SKIP_SERVER_BASE_URL = DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL
+        private val LEGACY_PLAYER_AUTO_SKIP_SERVER_BASE_URLS =
+            setOf("https://bsbsb.top", "http://154.222.28.109", "https://154.222.28.109")
+
+        fun isLegacyPlayerAutoSkipServerBaseUrl(baseUrl: String): Boolean {
+            val normalized = normalizePlayerAutoSkipServerBaseUrl(baseUrl) ?: return false
+            return normalized in LEGACY_PLAYER_AUTO_SKIP_SERVER_BASE_URLS
+        }
 
         const val PLAYER_VIDEOSHOT_PREVIEW_SIZE_OFF = "off"
         const val PLAYER_VIDEOSHOT_PREVIEW_SIZE_SMALL = "small"

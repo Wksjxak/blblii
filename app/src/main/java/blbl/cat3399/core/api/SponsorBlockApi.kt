@@ -222,7 +222,7 @@ object SponsorBlockApi {
             val fallbackDetail = fallback.result.detail ?: "fallback_network_error"
             return FetchResult(state = FetchState.ERROR, detail = "primary=$primaryDetail; retry=$fallbackDetail")
         }
-        return fallback.result.annotate("retry_fallback_ip")
+        return fallback.result.annotate("retry_fallback")
     }
 
     private suspend fun querySkipSegmentsOnce(baseUrl: String, bvid: String, cid: Long?, forceRefresh: Boolean): RequestAttempt {

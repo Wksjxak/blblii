@@ -1,7 +1,9 @@
 package blbl.cat3399.core.prefs
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppPrefsTest {
@@ -24,6 +26,16 @@ class AppPrefsTest {
         assertNull(AppPrefs.normalizePlayerAutoSkipServerBaseUrl(""))
         assertNull(AppPrefs.normalizePlayerAutoSkipServerBaseUrl("bsbsb.top"))
         assertNull(AppPrefs.normalizePlayerAutoSkipServerBaseUrl("https://bsbsb.top/api?x=1"))
+    }
+
+    @Test
+    fun isLegacyPlayerAutoSkipServerBaseUrl_should_flag_discontinued_defaults() {
+        assertTrue(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://bsbsb.top"))
+        assertTrue(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://bsbsb.top/"))
+        assertTrue(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("http://154.222.28.109"))
+        assertFalse(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://bsb.wuyuan.dev"))
+        assertFalse(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://example.com"))
+        assertFalse(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("not a url"))
     }
 
     @Test
