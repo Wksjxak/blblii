@@ -1562,8 +1562,8 @@ class AppPrefs(context: Context) {
         val PLAYER_HOLD_SCRUB_SECONDS_OPTIONS: Set<Int> = linkedSetOf(5, 8, 10, 12, 15, 17, 20, 22, 25, 27, 30)
         const val PLAYER_HOLD_SCRUB_SECONDS_DEFAULT = 10
 
-        const val DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL = "https://bsb.wuyuan.dev"
-        const val FALLBACK_PLAYER_AUTO_SKIP_SERVER_BASE_URL = DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL
+        const val DEFAULT_PLAYER_AUTO_SKIP_SERVER_BASE_URL = "https://bsb.prts.cc"
+        const val FALLBACK_PLAYER_AUTO_SKIP_SERVER_BASE_URL = "https://bsb.wuyuan.dev"
         private val LEGACY_PLAYER_AUTO_SKIP_SERVER_BASE_URLS =
             setOf("https://bsbsb.top", "http://154.222.28.109", "https://154.222.28.109")
 

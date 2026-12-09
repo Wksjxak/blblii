@@ -33,7 +33,7 @@ class AppPrefsTest {
         assertTrue(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://bsbsb.top"))
         assertTrue(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://bsbsb.top/"))
         assertTrue(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("http://154.222.28.109"))
-        assertFalse(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://bsb.wuyuan.dev"))
+        assertFalse(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://bsb.prts.cc"))
         assertFalse(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("https://example.com"))
         assertFalse(AppPrefs.isLegacyPlayerAutoSkipServerBaseUrl("not a url"))
     }
