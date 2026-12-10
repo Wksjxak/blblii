@@ -19,6 +19,7 @@ import blbl.cat3399.feature.player.PlayerActivity
 import blbl.cat3399.feature.player.PlayerPlaylistItem
 import blbl.cat3399.feature.player.PlayerPlaylistStore
 import blbl.cat3399.core.image.ImageLoader
+import blbl.cat3399.core.model.VideoCard
 import blbl.cat3399.core.util.Format
 import kotlinx.coroutines.launch
 
@@ -107,7 +108,23 @@ class StoryFragment : Fragment() {
                 title = story.title,
             )
         }
-        val token = PlayerPlaylistStore.put(playlist, index = position, source = "Story")
+        val cards = items.map { story ->
+            VideoCard(
+                bvid = story.bvid,
+                cid = story.cid.takeIf { it > 0L },
+                aid = story.aid.takeIf { it > 0L },
+                title = story.title,
+                coverUrl = story.cover,
+                durationSec = story.durationSec.toInt(),
+                ownerName = story.uname,
+                ownerFace = null,
+                view = story.viewCount.takeIf { it > 0L },
+                danmaku = story.danmakuCount.takeIf { it > 0L },
+                pubDate = story.pubdateSec.takeIf { it > 0L },
+                pubDateText = null,
+            )
+        }
+        val token = PlayerPlaylistStore.put(playlist, index = position, source = "Story", uiCards = cards)
         val intent =
             Intent(requireContext(), PlayerActivity::class.java)
                 .putExtra(PlayerActivity.EXTRA_BVID, item.bvid)
