@@ -16,7 +16,10 @@ import blbl.cat3399.core.log.AppLog
 import blbl.cat3399.databinding.FragmentStoryBinding
 import blbl.cat3399.databinding.ItemStoryCardBinding
 import blbl.cat3399.feature.player.PlayerActivity
+import blbl.cat3399.feature.player.PlayerPlaylistItem
+import blbl.cat3399.feature.player.PlayerPlaylistStore
 import blbl.cat3399.core.image.ImageLoader
+import blbl.cat3399.core.util.Format
 import kotlinx.coroutines.launch
 
 /**
@@ -95,9 +98,22 @@ class StoryFragment : Fragment() {
     }
 
     private fun openPlayer(item: AppStoryApi.StoryItem) {
+        val position = items.indexOfFirst { it.bvid == item.bvid }.coerceAtLeast(0)
+        val playlist = items.map { story ->
+            PlayerPlaylistItem(
+                bvid = story.bvid,
+                cid = story.cid.takeIf { it > 0L },
+                aid = story.aid.takeIf { it > 0L },
+                title = story.title,
+            )
+        }
+        val token = PlayerPlaylistStore.put(playlist, index = position, source = "Story")
         val intent =
             Intent(requireContext(), PlayerActivity::class.java)
                 .putExtra(PlayerActivity.EXTRA_BVID, item.bvid)
+                .putExtra(PlayerActivity.EXTRA_PLAYLIST_TOKEN, token)
+                .putExtra(PlayerActivity.EXTRA_PLAYLIST_INDEX, position)
+                .putExtra(PlayerActivity.EXTRA_STORY_AUTONEXT, true)
         if (item.cid > 0L) intent.putExtra(PlayerActivity.EXTRA_CID, item.cid)
         startActivity(intent)
     }
@@ -135,7 +151,16 @@ private class StoryAdapter(
         b.tvUname.text = item.uname
         b.tvLike.text = formatCount(item.likeCount)
         b.tvDuration.text = formatDuration(item.durationSec)
+        b.tvStats.text = buildStatsText(item)
         b.root.setOnClickListener { onClick(item) }
+    }
+
+    private fun buildStatsText(item: AppStoryApi.StoryItem): String {
+        val parts = ArrayList<String>(3)
+        if (item.viewCount > 0L) parts += "${formatCount(item.viewCount)}播放"
+        if (item.danmakuCount > 0L) parts += "${formatCount(item.danmakuCount)}弹幕"
+        if (item.pubdateSec > 0L) parts += Format.pubDateText(item.pubdateSec)
+        return parts.joinToString(" · ")
     }
 
     private fun formatCount(value: Long): String =

@@ -503,6 +503,10 @@ internal fun PlayerActivity.playRecommendedNext(userInitiated: Boolean) {
 }
 
 internal fun PlayerActivity.playNextByPlaybackMode(userInitiated: Boolean) {
+    if (storyAutoNext) {
+        playNext(userInitiated = userInitiated)
+        return
+    }
     when (resolvedPlaybackMode()) {
         AppPrefs.PLAYER_PLAYBACK_MODE_RECOMMEND -> playRecommendedNext(userInitiated = userInitiated)
         AppPrefs.PLAYER_PLAYBACK_MODE_PARTS_LIST_THEN_RECOMMEND -> playPartsNextThenRecommended(userInitiated = userInitiated)
@@ -522,6 +526,10 @@ internal fun PlayerActivity.playNextByPlaybackMode(userInitiated: Boolean) {
 }
 
 internal fun PlayerActivity.playPrevByPlaybackMode(userInitiated: Boolean) {
+    if (storyAutoNext) {
+        playPrev(userInitiated = userInitiated)
+        return
+    }
     when (resolvedPlaybackMode()) {
         AppPrefs.PLAYER_PLAYBACK_MODE_PARTS_LIST -> playPartsPrev(userInitiated = userInitiated)
         AppPrefs.PLAYER_PLAYBACK_MODE_PARTS_LIST_THEN_RECOMMEND ->

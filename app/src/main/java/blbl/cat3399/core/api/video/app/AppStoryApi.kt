@@ -17,6 +17,9 @@ object AppStoryApi {
         val title: String,
         val uname: String,
         val likeCount: Long,
+        val viewCount: Long,
+        val danmakuCount: Long,
+        val pubdateSec: Long,
         val durationSec: Long,
     )
 
@@ -70,6 +73,9 @@ object AppStoryApi {
                     title = item.optString("title"),
                     uname = item.optJSONObject("owner")?.optString("name").orEmpty(),
                     likeCount = item.optJSONObject("stat")?.optLong("like", 0L) ?: 0L,
+                    viewCount = item.optJSONObject("stat")?.optLong("view", 0L) ?: 0L,
+                    danmakuCount = item.optJSONObject("stat")?.optLong("danmaku", 0L) ?: 0L,
+                    pubdateSec = item.optLong("pubdate", 0L),
                     durationSec = parseDuration(item.optString("duration")),
                 ),
             )

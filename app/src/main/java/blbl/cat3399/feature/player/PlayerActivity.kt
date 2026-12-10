@@ -240,6 +240,7 @@ class PlayerActivity : BaseActivity() {
     internal var playerInfoShelfUsesRecommendFallback: Boolean = false
 
     internal var pageListToken: String? = null
+    internal var storyAutoNext: Boolean = false
     internal var pageListSource: String? = null
     internal var pageListItems: List<PlayerPlaylistItem> = emptyList()
     internal var pageListUiCards: List<VideoCard> = emptyList()
@@ -738,6 +739,7 @@ class PlayerActivity : BaseActivity() {
             intent.getLongExtra(EXTRA_START_POSITION_MS, -1L)
                 .takeIf { intent.hasExtra(EXTRA_START_POSITION_MS) && it > 0L }
         pageListToken = intent.getStringExtra(EXTRA_PLAYLIST_TOKEN)?.trim()?.takeIf { it.isNotBlank() }
+        storyAutoNext = intent.getBooleanExtra(EXTRA_STORY_AUTONEXT, false)
         pageListIndex = intent.getIntExtra(EXTRA_PLAYLIST_INDEX, -1)
         val pageListIndexExtra = pageListIndex
         pageListToken?.let { token ->
@@ -3752,6 +3754,7 @@ class PlayerActivity : BaseActivity() {
         const val EXTRA_START_POSITION_MS = "start_position_ms"
         const val EXTRA_PLAYLIST_TOKEN = "playlist_token"
         const val EXTRA_PLAYLIST_INDEX = "playlist_index"
+        const val EXTRA_STORY_AUTONEXT = "story_auto_next"
         internal const val EXTRA_ENGINE_SWITCH_RESUME_POSITION_MS = "engine_switch_resume_position_ms"
         internal const val EXTRA_ENGINE_SWITCH_RESUME_PLAY_WHEN_READY = "engine_switch_resume_play_when_ready"
         internal const val EXTRA_ENGINE_SWITCH_SESSION_JSON = "engine_switch_session_json"

@@ -204,6 +204,7 @@ internal fun PlayerActivity.maybeWarmUpAutoNextTarget() {
 }
 
 internal fun PlayerActivity.resolveAutoNextTargetByPlaybackMode(preloadRecommendation: Boolean): AutoNextTarget? {
+    if (storyAutoNext) return resolvePageAutoNextTarget()
     return when (resolvedPlaybackMode()) {
         AppPrefs.PLAYER_PLAYBACK_MODE_PAGE_LIST -> resolvePageAutoNextTarget()
         AppPrefs.PLAYER_PLAYBACK_MODE_PAGE_LIST_REVERSE -> resolvePageReverseAutoNextTarget()
@@ -331,7 +332,7 @@ internal fun PlayerActivity.maybeStartAutoNextAfterEndedCountdown() {
     }
 
     val mode = resolvedPlaybackMode()
-    if (!autoNextModeAllowsNext(mode)) {
+    if (!storyAutoNext && !autoNextModeAllowsNext(mode)) {
         clearAutoNextState(reason = "ended_mode", resetUserCancellation = false)
         return
     }
@@ -376,7 +377,7 @@ internal fun PlayerActivity.maybeStartAutoNextAfterEndedCountdown() {
                 return@launch
             }
             val modeNow = resolvedPlaybackMode()
-            if (!autoNextModeAllowsNext(modeNow)) {
+            if (!storyAutoNext && !autoNextModeAllowsNext(modeNow)) {
                 clearAutoNextState(reason = "ended_mode", resetUserCancellation = false)
                 return@launch
             }
