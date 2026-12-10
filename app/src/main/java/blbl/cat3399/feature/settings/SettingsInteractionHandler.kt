@@ -964,6 +964,20 @@ class SettingsInteractionHandler(
                 }
             }
 
+            SettingId.StoryCardTextSize -> {
+                val options = listOf(12, 14, 16, 18, 20)
+                showChoiceDialog(
+                    title = "短视频卡片字号",
+                    items = options.map { SettingsText.storyCardTextSizeText(it) },
+                    current = SettingsText.storyCardTextSizeText(prefs.storyCardTextSize),
+                ) { selected ->
+                    val size = options.getOrNull(options.indexOfFirst { SettingsText.storyCardTextSizeText(it) == selected }) ?: 14
+                    prefs.storyCardTextSize = size
+                    AppToast.show(activity, "短视频卡片字号：${SettingsText.storyCardTextSizeText(prefs.storyCardTextSize)}")
+                    renderer.refreshSection(entry.id)
+                }
+            }
+
             SettingId.GridSpanCount -> {
                 val options = listOf("1", "2", "3", "4", "5", "6")
                 showChoiceDialog(

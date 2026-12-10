@@ -413,6 +413,16 @@ object SettingsText {
 
     fun playbackModeText(code: String): String = PlayerPlaybackModes.label(code)
 
+    fun storyCardTextSizeText(size: Int): String =
+        when (size) {
+            12 -> "小（12）"
+            14 -> "标准（14）"
+            16 -> "大（16）"
+            18 -> "特大（18）"
+            20 -> "超大（20）"
+            else -> "$size"
+        }
+
     fun qnText(qn: Int): String =
         when (qn) {
             16 -> "360P 流畅"

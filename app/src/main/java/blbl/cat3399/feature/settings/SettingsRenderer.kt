@@ -365,6 +365,12 @@ class SettingsRenderer(
                         SettingsText.videoCardLongPressActionText(prefs.videoCardLongPressAction),
                         null,
                     ),
+                    SettingEntry(
+                        SettingId.StoryCardTextSize,
+                        "短视频卡片字号",
+                        SettingsText.storyCardTextSizeText(prefs.storyCardTextSize),
+                        "作用于首页短视频卡片的标题、UP 主名、数据行、时长和点赞数",
+                    ),
                     SettingEntry(SettingId.CustomPageEnabled, "自定义页", if (prefs.customPageConfig.enabled) "开" else "关", null),
                     SettingEntry(
                         SettingId.CustomPageContent,

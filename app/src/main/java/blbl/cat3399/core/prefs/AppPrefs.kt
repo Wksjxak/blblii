@@ -1044,6 +1044,11 @@ class AppPrefs(context: Context) {
             prefs.edit().putInt(KEY_GRID_SPAN, span.coerceIn(1, 6)).apply()
         }
 
+    /** 首页「短视频」卡片字号（sp）。作用于标题、UP 主名、数据行、时长角标和点赞数。 */
+    var storyCardTextSize: Int
+        get() = prefs.getInt(KEY_STORY_CARD_TEXT_SIZE, STORY_CARD_TEXT_SIZE_DEFAULT).coerceIn(STORY_CARD_TEXT_SIZE_MIN, STORY_CARD_TEXT_SIZE_MAX)
+        set(value) = prefs.edit().putInt(KEY_STORY_CARD_TEXT_SIZE, value.coerceIn(STORY_CARD_TEXT_SIZE_MIN, STORY_CARD_TEXT_SIZE_MAX)).apply()
+
     var dynamicGridSpanCount: Int
         get() = prefs.getInt(KEY_DYNAMIC_GRID_SPAN, 3)
         set(value) = prefs.edit().putInt(KEY_DYNAMIC_GRID_SPAN, value).apply()
@@ -1242,6 +1247,9 @@ class AppPrefs(context: Context) {
         const val UI_FONT_SCALE_MAX = 1.30f
         const val UI_FONT_SCALE_STEP = 0.05f
         const val UI_FONT_SCALE_DEFAULT = 1.00f
+        const val STORY_CARD_TEXT_SIZE_DEFAULT = 14
+        const val STORY_CARD_TEXT_SIZE_MIN = 12
+        const val STORY_CARD_TEXT_SIZE_MAX = 20
         /** 界面放大 × 界面字体 的合并上限，防止文字/布局过度膨胀。 */
         const val UI_EFFECTIVE_SCALE_MAX = 1.50f
 
@@ -1311,6 +1319,7 @@ class AppPrefs(context: Context) {
         private const val KEY_SIDEBAR_SIZE = "sidebar_size"
         private const val KEY_UI_SCALE_FACTOR = "ui_scale_factor"
         private const val KEY_UI_FONT_SCALE = "ui_font_scale"
+        private const val KEY_STORY_CARD_TEXT_SIZE = "story_card_text_size"
         private const val KEY_THEME_PRESET = "theme_preset"
         private const val KEY_STARTUP_PAGE = "startup_page"
         private const val KEY_CUSTOM_PAGE_CONFIG = "custom_page_config"

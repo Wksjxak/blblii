@@ -1,6 +1,7 @@
 package blbl.cat3399.feature.story
 
 import android.content.Intent
+import android.util.TypedValue
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -20,6 +21,7 @@ import blbl.cat3399.feature.player.PlayerPlaylistItem
 import blbl.cat3399.feature.player.PlayerPlaylistStore
 import blbl.cat3399.core.image.ImageLoader
 import blbl.cat3399.core.model.VideoCard
+import blbl.cat3399.core.net.BiliClient
 import blbl.cat3399.core.util.Format
 import kotlinx.coroutines.launch
 
@@ -33,7 +35,7 @@ class StoryFragment : Fragment() {
 
     private val items = ArrayList<AppStoryApi.StoryItem>()
     private val seen = HashSet<String>()
-    private val adapter = StoryAdapter(items) { openPlayer(it) }
+    private val adapter = StoryAdapter(items, { BiliClient.prefs.storyCardTextSize }) { openPlayer(it) }
 
     private var loading = false
     private var page = 0
@@ -135,6 +137,11 @@ class StoryFragment : Fragment() {
         startActivity(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        adapter.notifyDataSetChanged()
+    }
+
     override fun onDestroyView() {
         binding.pager.adapter = null
         _binding = null
@@ -151,6 +158,7 @@ class StoryFragment : Fragment() {
 
 private class StoryAdapter(
     private val items: List<AppStoryApi.StoryItem>,
+    private val textSizeProvider: () -> Int,
     private val onClick: (AppStoryApi.StoryItem) -> Unit,
 ) : RecyclerView.Adapter<StoryAdapter.Vh>() {
     class Vh(val binding: ItemStoryCardBinding) : RecyclerView.ViewHolder(binding.root)
@@ -169,7 +177,18 @@ private class StoryAdapter(
         b.tvLike.text = formatCount(item.likeCount)
         b.tvDuration.text = formatDuration(item.durationSec)
         b.tvStats.text = buildStatsText(item)
+        applyTextSize(b, textSizeProvider())
         b.root.setOnClickListener { onClick(item) }
+    }
+
+    private fun applyTextSize(b: ItemStoryCardBinding, base: Int) {
+        val title = (base + 2).coerceAtLeast(12)
+        val duration = (base - 1).coerceAtLeast(10)
+        b.tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, title.toFloat())
+        b.tvUname.setTextSize(TypedValue.COMPLEX_UNIT_SP, base.toFloat())
+        b.tvStats.setTextSize(TypedValue.COMPLEX_UNIT_SP, base.toFloat())
+        b.tvLike.setTextSize(TypedValue.COMPLEX_UNIT_SP, base.toFloat())
+        b.tvDuration.setTextSize(TypedValue.COMPLEX_UNIT_SP, duration.toFloat())
     }
 
     private fun buildStatsText(item: AppStoryApi.StoryItem): String {

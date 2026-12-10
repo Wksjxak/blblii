@@ -34,6 +34,7 @@ enum class SettingId(
     MainAutoHideSidebarOnEnterContent("main_auto_hide_sidebar_on_enter_content"),
     MainBackFocusScheme("main_back_focus_scheme"),
     VideoCardLongPressAction("video_card_long_press_action"),
+    StoryCardTextSize("story_card_text_size"),
     FollowingListOrder("following_list_order"),
     MainHomeVisibleTabs("main_home_visible_tabs"),
     RecommendFollowAccount("recommend_follow_account"),
