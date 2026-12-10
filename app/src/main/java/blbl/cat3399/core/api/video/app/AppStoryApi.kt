@@ -29,18 +29,22 @@ object AppStoryApi {
         "Mozilla/5.0 BiliDroid/2.2.0 (bbcallen@gmail.com) os/android model/2505DRP06G mobi_app/android_hd build/2020100 channel/yingyongbao innerVer/2020100 osVer/15 network/2"
 
     suspend fun feed(displayId: Int): List<StoryItem> {
-        val params =
-            AppSigner.signQuery(
-                mapOf(
-                    "display_id" to displayId.coerceAtLeast(1).toString(),
-                    "ps" to "20",
-                    "qn" to "32",
-                    "fnval" to "4048",
-                    "fnver" to "0",
-                    "fourk" to "1",
-                    "force_host" to "0",
-                ),
+        val rawParams =
+            mutableMapOf(
+                "display_id" to displayId.coerceAtLeast(1).toString(),
+                "ps" to "20",
+                "qn" to "32",
+                "fnval" to "4048",
+                "fnver" to "0",
+                "fourk" to "1",
+                "force_host" to "0",
             )
+        // 带上登录态：匿名访问该接口时服务端只会给固定的一批老视频（实测最新也在 2 个月前），
+        // 带 access_key（App 登录）或 SESSDATA（网页登录）才会走账号召回。
+        BiliClient.prefs.appAuthSession?.accessKey
+            ?.takeIf { it.isNotBlank() }
+            ?.let { rawParams["access_key"] = it }
+        val params = AppSigner.signQuery(rawParams)
         val url = BiliClient.withQuery(STORY_URL, params)
         val json =
             BiliClient.getJson(
@@ -51,7 +55,7 @@ object AppStoryApi {
                         "Referer" to "https://app.bilibili.com",
                         "X-Blbl-Skip-Origin" to "1",
                     ),
-                noCookies = true,
+                noCookies = false,
             )
         return parseItems(json)
     }
