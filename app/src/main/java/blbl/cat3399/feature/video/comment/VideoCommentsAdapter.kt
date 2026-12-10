@@ -124,6 +124,37 @@ internal class VideoCommentsAdapter(
     class Vh(private val binding: ItemPlayerCommentBinding) : RecyclerView.ViewHolder(binding.root) {
         private var boundRpid: Long = 0L
         private var rootClickFromTouch = false
+        private var boundExpanded = false
+        private var expandHandler: (Long) -> Unit = {}
+
+        init {
+            // 不用一次性的 post 判断，改为每次布局变化后重新检查是否真的被截断，
+            // 这样长文本在首次布局、回收复用、字号变化后都能稳定出现「展开」。
+            binding.tvMessage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                refreshExpandHint()
+            }
+            binding.tvExpand.setOnClickListener {
+                val rpid = boundRpid
+                if (rpid == 0L || boundExpanded) return@setOnClickListener
+                expandHere(rpid)
+            }
+        }
+
+        private fun expandHere(rpid: Long) {
+            boundExpanded = true
+            binding.tvMessage.maxLines = Int.MAX_VALUE
+            binding.tvMessage.ellipsize = null
+            binding.tvExpand.visibility = View.GONE
+            expandHandler(rpid)
+        }
+
+        private fun refreshExpandHint() {
+            if (boundRpid == 0L || boundExpanded) {
+                binding.tvExpand.visibility = View.GONE
+                return
+            }
+            binding.tvExpand.visibility = if (isMessageEllipsized(binding.tvMessage)) View.VISIBLE else View.GONE
+        }
 
         fun bind(
             item: VideoCommentItem,
@@ -137,6 +168,8 @@ internal class VideoCommentsAdapter(
         ) {
             boundRpid = item.rpid
             rootClickFromTouch = false
+            boundExpanded = isExpanded
+            expandHandler = onExpand
             val ctx = binding.root.context
             val previewUserColor = ContextCompat.getColor(ctx, R.color.blbl_blue)
             binding.root.setCardBackgroundColor(ContextCompat.getColor(ctx, android.R.color.black))
@@ -172,8 +205,8 @@ internal class VideoCommentsAdapter(
             val blankFallback = if (item.pictures.isNotEmpty() || item.noteCvid > 0L) "" else "-"
             EmoteSpannable.setText(binding.tvMessage, item.message, item.emotes, blankFallback = blankFallback)
             // 评论里出现 BV 号时染蓝；聚焦整张卡双击（OK / 鼠标）跳到对应视频
-            blbl.cat3399.core.util.BvLinkify.installDoubleTapJump(
-                binding.root,
+            blbl.cat3399.core.util.BvLinkify.installClickable(
+                binding.tvMessage,
                 item.message,
                 linkColor = 0xFF9FD6FF.toInt(),
             )
@@ -229,9 +262,11 @@ internal class VideoCommentsAdapter(
             binding.root.setOnClickListener {
                 val wasTouch = rootClickFromTouch
                 rootClickFromTouch = false
-                val shouldExpand = !isExpanded && isMessageEllipsized(binding.tvMessage)
+                val shouldExpand =
+                    !isExpanded &&
+                        (isMessageEllipsized(binding.tvMessage) || binding.tvExpand.visibility == View.VISIBLE)
                 if (shouldExpand) {
-                    onExpand(item.rpid)
+                    expandHere(item.rpid)
                 } else if (wasTouch) {
                     onTouchClick(item)
                 } else {
@@ -244,20 +279,20 @@ internal class VideoCommentsAdapter(
         }
 
         private fun updateExpandHint(itemRpid: Long, isExpanded: Boolean) {
+            boundRpid = itemRpid
+            boundExpanded = isExpanded
             binding.tvExpand.visibility = View.GONE
             if (isExpanded) return
-
-            // Only show "展开" when we are actually ellipsized at runtime.
-            // Use post() to wait for the layout pass to finish.
+            // 首帧补一次检查，后续由 addOnLayoutChangeListener 持续修正。
             binding.tvMessage.post {
-                if (boundRpid != itemRpid) return@post
-                val shouldShow = isMessageEllipsized(binding.tvMessage)
-                binding.tvExpand.visibility = if (shouldShow) View.VISIBLE else View.GONE
+                if (boundRpid == itemRpid) refreshExpandHint()
             }
         }
 
         private fun isMessageEllipsized(view: TextView): Boolean {
             val layout = view.layout ?: return false
+            val max = view.maxLines
+            if (max > 0 && layout.lineCount > max) return true
             val last = layout.lineCount - 1
             if (last < 0) return false
             return layout.getEllipsisCount(last) > 0

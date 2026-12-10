@@ -1,0 +1,162 @@
+package blbl.cat3399.feature.story
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
+import blbl.cat3399.R
+import blbl.cat3399.core.api.video.app.AppStoryApi
+import blbl.cat3399.core.log.AppLog
+import blbl.cat3399.databinding.FragmentStoryBinding
+import blbl.cat3399.databinding.ItemStoryCardBinding
+import blbl.cat3399.feature.player.PlayerActivity
+import blbl.cat3399.core.image.ImageLoader
+import kotlinx.coroutines.launch
+
+/**
+ * 首页「短视频」：竖屏一屏一条，上下翻页。
+ * 点卡片进播放器（竖屏视频在播放器里按原始比例显示）。
+ */
+class StoryFragment : Fragment() {
+    private var _binding: FragmentStoryBinding? = null
+    private val binding get() = _binding!!
+
+    private val items = ArrayList<AppStoryApi.StoryItem>()
+    private val seen = HashSet<String>()
+    private val adapter = StoryAdapter(items) { openPlayer(it) }
+
+    private var loading = false
+    private var page = 0
+    private var loadedOnce = false
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        _binding = FragmentStoryBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        binding.pager.adapter = adapter
+        binding.pager.orientation = ViewPager2.ORIENTATION_VERTICAL
+        binding.pager.offscreenPageLimit = 1
+        binding.pager.registerOnPageChangeCallback(
+            object : ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) {
+                    if (position >= items.size - 2) loadMore()
+                }
+            },
+        )
+        binding.tvState.setOnClickListener { loadMore(force = true) }
+        loadMore(force = true)
+    }
+
+    private fun loadMore(force: Boolean = false) {
+        if (loading) return
+        if (!force && loadedOnce && page >= MAX_PAGES) return
+        loading = true
+        if (!loadedOnce) {
+            binding.tvState.visibility = View.VISIBLE
+            binding.tvState.text = getString(R.string.story_loading)
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val next = page + 1
+                val fetched = AppStoryApi.feed(next)
+                val fresh = fetched.filter { seen.add(it.bvid) }
+                if (fresh.isNotEmpty()) {
+                    page = next
+                    val start = items.size
+                    items.addAll(fresh)
+                    adapter.notifyItemRangeInserted(start, fresh.size)
+                }
+                loadedOnce = true
+                when {
+                    items.isEmpty() -> {
+                        binding.tvState.visibility = View.VISIBLE
+                        binding.tvState.text = getString(R.string.story_empty)
+                    }
+                    else -> binding.tvState.visibility = View.GONE
+                }
+            } catch (t: Throwable) {
+                AppLog.w(TAG, "load story failed", t)
+                if (items.isEmpty()) {
+                    binding.tvState.visibility = View.VISIBLE
+                    binding.tvState.text = getString(R.string.story_error)
+                }
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    private fun openPlayer(item: AppStoryApi.StoryItem) {
+        val intent =
+            Intent(requireContext(), PlayerActivity::class.java)
+                .putExtra(PlayerActivity.EXTRA_BVID, item.bvid)
+        if (item.cid > 0L) intent.putExtra(PlayerActivity.EXTRA_CID, item.cid)
+        startActivity(intent)
+    }
+
+    override fun onDestroyView() {
+        binding.pager.adapter = null
+        _binding = null
+        super.onDestroyView()
+    }
+
+    companion object {
+        private const val TAG = "StoryFragment"
+        private const val MAX_PAGES = 50
+
+        fun newInstance(): StoryFragment = StoryFragment()
+    }
+}
+
+private class StoryAdapter(
+    private val items: List<AppStoryApi.StoryItem>,
+    private val onClick: (AppStoryApi.StoryItem) -> Unit,
+) : RecyclerView.Adapter<StoryAdapter.Vh>() {
+    class Vh(val binding: ItemStoryCardBinding) : RecyclerView.ViewHolder(binding.root)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Vh =
+        Vh(ItemStoryCardBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+    override fun getItemCount(): Int = items.size
+
+    override fun onBindViewHolder(holder: Vh, position: Int) {
+        val item = items[position]
+        val b = holder.binding
+        ImageLoader.loadInto(b.ivCover, item.cover)
+        b.tvTitle.text = item.title
+        b.tvUname.text = item.uname
+        b.tvLike.text = formatCount(item.likeCount)
+        b.tvDuration.text = formatDuration(item.durationSec)
+        b.root.setOnClickListener { onClick(item) }
+    }
+
+    private fun formatCount(value: Long): String =
+        when {
+            value >= 100_000_000L -> String.format("%.1f亿", value / 100_000_000.0)
+            value >= 10_000L -> String.format("%.1f万", value / 10_000.0)
+            else -> value.toString()
+        }
+
+    private fun formatDuration(sec: Long): String {
+        if (sec <= 0L) return ""
+        val m = sec / 60
+        val s = sec % 60
+        return if (m >= 60) String.format("%d:%02d:%02d", m / 60, m % 60, s) else String.format("%02d:%02d", m, s)
+    }
+
+    @Suppress("unused")
+    private fun TextView.setTextOrHide(text: CharSequence) {
+        if (text.isBlank()) visibility = View.GONE else {
+            visibility = View.VISIBLE
+            this.text = text
+        }
+    }
+}

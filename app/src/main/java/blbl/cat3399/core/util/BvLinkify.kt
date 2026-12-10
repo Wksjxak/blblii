@@ -2,6 +2,12 @@ package blbl.cat3399.core.util
 
 import android.content.Context
 import android.content.Intent
+import android.text.SpannableString
+import android.text.Spannable
+import android.text.TextPaint
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
+import android.text.style.ForegroundColorSpan
 import android.view.KeyEvent
 import android.view.View
 import android.widget.TextView
@@ -48,10 +54,23 @@ object BvLinkify {
                 val hit = replaced.indexOf(label, idx)
                 if (hit < 0) break
                 sp.setSpan(
-                    android.text.style.ForegroundColorSpan(color),
+                    ForegroundColorSpan(color),
                     hit,
                     hit + label.length,
-                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
+                )
+                sp.setSpan(
+                    object : ClickableSpan() {
+                        override fun onClick(widget: View) = jump(widget.context, bv)
+
+                        override fun updateDrawState(ds: TextPaint) {
+                            ds.color = color
+                            ds.isUnderlineText = false
+                        }
+                    },
+                    hit,
+                    hit + label.length,
+                    Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
                 )
                 idx = hit + label.length
             }
@@ -64,6 +83,34 @@ object BvLinkify {
             .putExtra(VideoDetailActivity.EXTRA_BVID, bvid)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
+    }
+
+    /**
+     * 装「点 BV 直接跳」：评论正文用这个。链接本身可点，点空白处仍交给外层卡片。
+     */
+    fun installClickable(view: TextView, text: String, linkColor: Int): Boolean {
+        val bvs = findAll(text)
+        if (bvs.isEmpty()) return false
+        view.setTag(TAG_RAW_TEXT, text)
+        view.movementMethod = LinkMovementMethod.getInstance()
+        view.highlightColor = android.graphics.Color.TRANSPARENT
+        view.text = render(text, titleCache.filterKeys { it in bvs }, linkColor)
+        val missing = bvs.filter { !titleCache.containsKey(it) }
+        if (missing.isNotEmpty()) {
+            BlblApp.launchIo {
+                for (bv in missing) {
+                    runCatching { BiliApi.videoDetail(bv) }
+                        .onSuccess { titleCache[bv] = it.title }
+                        .onFailure { titleCache[bv] = null }
+                }
+                view.post {
+                    if (view.getTag(TAG_RAW_TEXT) == text) {
+                        view.text = render(text, titleCache.filterKeys { it in bvs }, linkColor)
+                    }
+                }
+            }
+        }
+        return true
     }
 
     /**

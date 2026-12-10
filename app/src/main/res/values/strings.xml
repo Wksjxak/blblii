@@ -3,6 +3,13 @@
     <string name="app_name">Blbl</string>
     <string name="badge_charging">充电</string>
     <string name="tab_recommend">推荐</string>
+    <string name="tab_home">主页</string>
+    <string name="tab_story">短视频</string>
+    <string name="story_loading">正在加载短视频…</string>
+    <string name="story_error">加载失败，点按重试</string>
+    <string name="story_empty">暂时没有短视频推荐</string>
+    <string name="story_like_fmt">%1$s 点赞</string>
+
     <string name="tab_bangumi">番剧</string>
     <string name="tab_cinema">影视</string>
     <string name="tab_popular">热门</string>

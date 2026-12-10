@@ -43,7 +43,7 @@ object MainRootNavRegistry {
             RootNavSpec(
                 navId = SidebarNavAdapter.ID_HOME,
                 key = "home",
-                titleRes = R.string.tab_recommend,
+                titleRes = R.string.tab_home,
                 iconRes = R.drawable.ic_nav_home,
                 startupPageKey = AppPrefs.STARTUP_PAGE_HOME,
                 matchesFragment = { it is HomeFragment },

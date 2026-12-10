@@ -222,7 +222,7 @@
                 android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="@dimen/player_comment_reply_preview_text_size" />
 
@@ -232,7 +232,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/player_comment_reply_preview_margin_top"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="2"
             android:textColor="?android:attr/textColorSecondary"
             android:textSize="@dimen/player_comment_reply_preview_text_size"
             android:visibility="gone" />

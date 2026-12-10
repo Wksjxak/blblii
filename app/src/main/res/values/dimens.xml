@@ -243,8 +243,8 @@
     <dimen name="player_comment_avatar_margin_top">6dp</dimen>
     <dimen name="player_comment_user_margin_start">12dp</dimen>
     <dimen name="player_comment_user_text_size">19sp</dimen>
-    <dimen name="player_comment_level_height">10dp</dimen>
-    <dimen name="player_comment_level_margin_start">6dp</dimen>
+    <dimen name="player_comment_level_height">13dp</dimen>
+    <dimen name="player_comment_level_margin_start">7dp</dimen>
 
     <dimen name="player_comment_up_badge_height">16dp</dimen>
     <dimen name="player_comment_up_badge_margin_start">6dp</dimen>
