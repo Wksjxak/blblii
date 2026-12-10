@@ -63,6 +63,12 @@ class VideoGridFragment : Fragment(), RefreshKeyHandler, TabSwitchFocusTarget {
     private val loadedStableKeys = HashSet<String>()
     private val paging = PagedGridStateMachine(initialKey = PagingKey(page = 1, recommendFetchRow = 1))
 
+    /**
+     * 网页推荐接口的 fresh_idx 语义是「第几刷」，不是页码。
+     * 下拉刷新如果永远从 1 开始，拿到的就是同一批（又旧又重复）内容，所以每次刷新递增一刷。
+     */
+    private var recommendRefreshSeed = 0
+
     private var pendingFocusFirstCardFromTab: Boolean = false
     private var pendingFocusFirstCardFromContentSwitch: Boolean = false
     private var pendingFocusFirstCardFromBackToTab0: Boolean = false
@@ -235,6 +241,9 @@ class VideoGridFragment : Fragment(), RefreshKeyHandler, TabSwitchFocusTarget {
 
     private fun resetAndLoad() {
         AppLog.d("VideoGrid", "resetAndLoad source=$source rid=$rid t=${SystemClock.uptimeMillis()}")
+        if (source == SRC_RECOMMEND) {
+            recommendRefreshSeed = if (recommendRefreshSeed >= 200) 1 else recommendRefreshSeed + 1
+        }
         paging.reset()
         loadedStableKeys.clear()
         loadNextPage(isRefresh = true)
@@ -521,7 +530,12 @@ class VideoGridFragment : Fragment(), RefreshKeyHandler, TabSwitchFocusTarget {
     ): FetchedPage {
         return when (source) {
             SRC_RECOMMEND -> {
-                val items = BiliApi.recommend(freshIdx = key.page, ps = ps, fetchRow = key.recommendFetchRow)
+                val items =
+                    BiliApi.recommend(
+                        freshIdx = recommendRefreshSeed + key.page - 1,
+                        ps = ps,
+                        fetchRow = key.recommendFetchRow,
+                    )
                 FetchedPage(
                     items = items,
                     nextKey =

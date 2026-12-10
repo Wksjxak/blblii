@@ -32,6 +32,7 @@ import blbl.cat3399.core.api.video.UgcSeasonArchivesPage
 import blbl.cat3399.core.api.video.UgcSeasonArchivesRequest
 import blbl.cat3399.core.log.AppLog
 import blbl.cat3399.core.net.BiliClient
+import blbl.cat3399.core.net.WebCookieMaintainer
 import blbl.cat3399.core.net.WbiSigner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +91,12 @@ internal class WebVideoApi(
     }
 
     override suspend fun recommend(request: VideoRecommendRequest): VideoRecommendPage {
+        // 网页首页推荐对「设备指纹 ↔ 账号」绑定很敏感：只带 SESSDATA 但 buvid 未与本账号绑定时，
+        // 接口会按新设备冷启动池返回（表现就是登录了却像游客、内容又旧又泛）。
+        if (BiliClient.prefs.recommendFollowAccount) {
+            runCatching { WebCookieMaintainer.ensureWebFingerprintCookies() }
+            runCatching { WebCookieMaintainer.ensureBuvidActiveOncePerDay() }
+        }
         val keys = transport.ensureWbiKeys()
         val url =
             transport.signedWbiUrl(
@@ -101,6 +108,14 @@ internal class WebVideoApi(
                         "fresh_idx_1h" to request.freshIdx.toString(),
                         "fetch_row" to request.fetchRow.toString(),
                         "feed_version" to "V8",
+                        // 补齐网页首页正常入口参数：缺 web_location 时容易被判成非首页调用、退回通用池。
+                        "fresh_type" to "3",
+                        "y_num" to "5",
+                        "homepage_ver" to "1",
+                        "last_y_num" to "0",
+                        "brush" to "0",
+                        "screen" to "1920x1080",
+                        "web_location" to "1430650",
                     ),
                 keys = keys,
             )
@@ -115,7 +130,11 @@ internal class WebVideoApi(
         checkApiCode(json)
         val itemsJson = json.optJSONObject("data")?.optJSONArray("item") ?: JSONArray()
         val items = withContext(Dispatchers.Default) { mapper.parseVideoCards(itemsJson) }
-        AppLog.d(TAG, "recommend source=${source.prefValue} items=${items.size}")
+        AppLog.d(
+            TAG,
+            "recommend source=${source.prefValue} follow=${BiliClient.prefs.recommendFollowAccount} " +
+                "sess=${BiliClient.cookies.hasSessData()} fresh_idx=${request.freshIdx} fresh_row=${request.fetchRow} items=${items.size}",
+        )
         return VideoRecommendPage(source = source, request = request, items = items)
     }
 
