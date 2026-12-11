@@ -1049,6 +1049,11 @@ class AppPrefs(context: Context) {
         get() = prefs.getInt(KEY_STORY_CARD_TEXT_SIZE, STORY_CARD_TEXT_SIZE_DEFAULT).coerceIn(STORY_CARD_TEXT_SIZE_MIN, STORY_CARD_TEXT_SIZE_MAX)
         set(value) = prefs.edit().putInt(KEY_STORY_CARD_TEXT_SIZE, value.coerceIn(STORY_CARD_TEXT_SIZE_MIN, STORY_CARD_TEXT_SIZE_MAX)).apply()
 
+    /** 评论区 AI 评论处理方式：off / fold / hide。 */
+    var commentAiFilterMode: String
+        get() = normalizeCommentAiFilterMode(prefs.getString(KEY_COMMENT_AI_FILTER, COMMENT_AI_FILTER_FOLD))
+        set(value) = prefs.edit().putString(KEY_COMMENT_AI_FILTER, normalizeCommentAiFilterMode(value)).apply()
+
     var dynamicGridSpanCount: Int
         get() = prefs.getInt(KEY_DYNAMIC_GRID_SPAN, 3)
         set(value) = prefs.edit().putInt(KEY_DYNAMIC_GRID_SPAN, value).apply()
@@ -1248,8 +1253,13 @@ class AppPrefs(context: Context) {
         const val UI_FONT_SCALE_STEP = 0.05f
         const val UI_FONT_SCALE_DEFAULT = 1.00f
         const val STORY_CARD_TEXT_SIZE_DEFAULT = 14
+        const val COMMENT_AI_FILTER_OFF = "off"
+        const val COMMENT_AI_FILTER_FOLD = "fold"
+        const val COMMENT_AI_FILTER_HIDE = "hide"
+        const val COMMENT_AI_FILTER_FOLD_DEFAULT = COMMENT_AI_FILTER_FOLD
+
         const val STORY_CARD_TEXT_SIZE_MIN = 12
-        const val STORY_CARD_TEXT_SIZE_MAX = 20
+        const val STORY_CARD_TEXT_SIZE_MAX = 30
         /** 界面放大 × 界面字体 的合并上限，防止文字/布局过度膨胀。 */
         const val UI_EFFECTIVE_SCALE_MAX = 1.50f
 
@@ -1319,6 +1329,14 @@ class AppPrefs(context: Context) {
         private const val KEY_SIDEBAR_SIZE = "sidebar_size"
         private const val KEY_UI_SCALE_FACTOR = "ui_scale_factor"
         private const val KEY_UI_FONT_SCALE = "ui_font_scale"
+        private const val KEY_COMMENT_AI_FILTER = "comment_ai_filter"
+
+        fun normalizeCommentAiFilterMode(value: String?): String =
+            when (value) {
+                COMMENT_AI_FILTER_OFF, COMMENT_AI_FILTER_FOLD, COMMENT_AI_FILTER_HIDE -> value
+                else -> COMMENT_AI_FILTER_FOLD
+            }
+
         private const val KEY_STORY_CARD_TEXT_SIZE = "story_card_text_size"
         private const val KEY_THEME_PRESET = "theme_preset"
         private const val KEY_STARTUP_PAGE = "startup_page"

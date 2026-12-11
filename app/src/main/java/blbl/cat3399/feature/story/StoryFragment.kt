@@ -38,7 +38,7 @@ class StoryFragment : Fragment() {
     private val adapter = StoryAdapter(items, { BiliClient.prefs.storyCardTextSize }) { openPlayer(it) }
 
     private var loading = false
-    private var page = 0
+    private var nextDisplayId = 1
     private var loadedOnce = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -63,7 +63,7 @@ class StoryFragment : Fragment() {
 
     private fun loadMore(force: Boolean = false) {
         if (loading) return
-        if (!force && loadedOnce && page >= MAX_PAGES) return
+        if (!force && loadedOnce && nextDisplayId > MAX_PAGES) return
         loading = true
         if (!loadedOnce) {
             binding.tvState.visibility = View.VISIBLE
@@ -71,11 +71,16 @@ class StoryFragment : Fragment() {
         }
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val next = page + 1
-                val fetched = AppStoryApi.feed(next)
-                val fresh = fetched.filter { seen.add(it.bvid) }
+                // 接口每页只给 4 条且各页之间有重叠，一页全是看过的就继续往后要，
+                // 否则 display_id 会卡在原地，滑到第 5 条就再也刷不出来。
+                var fresh: List<AppStoryApi.StoryItem> = emptyList()
+                var attempts = 0
+                while (fresh.isEmpty() && attempts < FETCH_ATTEMPTS && nextDisplayId <= MAX_PAGES) {
+                    attempts++
+                    val requestId = nextDisplayId++
+                    fresh = AppStoryApi.feed(requestId).filter { seen.add(it.bvid) }
+                }
                 if (fresh.isNotEmpty()) {
-                    page = next
                     val start = items.size
                     items.addAll(fresh)
                     adapter.notifyItemRangeInserted(start, fresh.size)
@@ -151,6 +156,7 @@ class StoryFragment : Fragment() {
     companion object {
         private const val TAG = "StoryFragment"
         private const val MAX_PAGES = 50
+        private const val FETCH_ATTEMPTS = 4
 
         fun newInstance(): StoryFragment = StoryFragment()
     }

@@ -413,15 +413,15 @@ object SettingsText {
 
     fun playbackModeText(code: String): String = PlayerPlaybackModes.label(code)
 
-    fun storyCardTextSizeText(size: Int): String =
-        when (size) {
-            12 -> "小（12）"
-            14 -> "标准（14）"
-            16 -> "大（16）"
-            18 -> "特大（18）"
-            20 -> "超大（20）"
-            else -> "$size"
+    fun commentAiFilterText(mode: String): String =
+        when (AppPrefs.normalizeCommentAiFilterMode(mode)) {
+            AppPrefs.COMMENT_AI_FILTER_OFF -> "关"
+            AppPrefs.COMMENT_AI_FILTER_HIDE -> "直接隐藏"
+            else -> "折叠成一行"
         }
+
+    fun storyCardTextSizeText(size: Int): String = "${size.coerceIn(AppPrefs.STORY_CARD_TEXT_SIZE_MIN, AppPrefs.STORY_CARD_TEXT_SIZE_MAX)}"
+
 
     fun qnText(qn: Int): String =
         when (qn) {

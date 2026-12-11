@@ -964,8 +964,24 @@ class SettingsInteractionHandler(
                 }
             }
 
+            SettingId.CommentAiFilter -> {
+                val modes = listOf(AppPrefs.COMMENT_AI_FILTER_OFF, AppPrefs.COMMENT_AI_FILTER_FOLD, AppPrefs.COMMENT_AI_FILTER_HIDE)
+                showChoiceDialog(
+                    title = "AI 评论",
+                    items = modes.map { SettingsText.commentAiFilterText(it) },
+                    current = SettingsText.commentAiFilterText(prefs.commentAiFilterMode),
+                ) { selected ->
+                    val mode =
+                        modes.getOrNull(modes.indexOfFirst { SettingsText.commentAiFilterText(it) == selected })
+                            ?: AppPrefs.COMMENT_AI_FILTER_FOLD
+                    prefs.commentAiFilterMode = mode
+                    AppToast.show(activity, "AI 评论：${SettingsText.commentAiFilterText(mode)}")
+                    renderer.refreshSection(entry.id)
+                }
+            }
+
             SettingId.StoryCardTextSize -> {
-                val options = listOf(12, 14, 16, 18, 20)
+                val options = (AppPrefs.STORY_CARD_TEXT_SIZE_MIN..AppPrefs.STORY_CARD_TEXT_SIZE_MAX step 2).toList()
                 showChoiceDialog(
                     title = "短视频卡片字号",
                     items = options.map { SettingsText.storyCardTextSizeText(it) },

@@ -35,6 +35,7 @@ enum class SettingId(
     MainBackFocusScheme("main_back_focus_scheme"),
     VideoCardLongPressAction("video_card_long_press_action"),
     StoryCardTextSize("story_card_text_size"),
+    CommentAiFilter("comment_ai_filter"),
     FollowingListOrder("following_list_order"),
     MainHomeVisibleTabs("main_home_visible_tabs"),
     RecommendFollowAccount("recommend_follow_account"),

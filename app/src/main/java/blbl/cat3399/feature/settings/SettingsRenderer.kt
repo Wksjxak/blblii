@@ -686,6 +686,12 @@ class SettingsRenderer(
                     ),
                     SettingEntry(SettingId.DanmakuTextSizeSp, "弹幕字体大小", prefs.danmakuTextSizeSp.toInt().toString(), "当前上限 ${PlaybackSettingChoices.danmakuTextSizesFor(prefs.uiScaleFactor).last()}（随界面放大变化）"),
                     SettingEntry(SettingId.CommentTextSize, "评论字号", prefs.commentTextSizeSp.toInt().toString(), "当前上限 ${PlaybackSettingChoices.commentTextSizesFor(prefs.uiScaleFactor).last()}（随界面放大变化）"),
+                    SettingEntry(
+                        SettingId.CommentAiFilter,
+                        "AI 评论",
+                        SettingsText.commentAiFilterText(prefs.commentAiFilterMode),
+                        "视频评论区里疑似 AI 生成 / 人格账号的评论，可折叠成一行或直接隐藏；本地文本规则，不改变数据",
+                    ),
                     SettingEntry(SettingId.DanmakuFontWeight, "字体粗细", SettingsText.danmakuFontWeightText(prefs.danmakuFontWeight), null),
                     SettingEntry(SettingId.DanmakuStrokeWidthPx, "弹幕文字描边粗细", prefs.danmakuStrokeWidthPx.toString(), null),
                     SettingEntry(SettingId.DanmakuArea, "弹幕占屏比", SettingsText.areaText(prefs.danmakuArea), null),

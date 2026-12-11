@@ -18,7 +18,9 @@ import blbl.cat3399.core.image.ImageLoader
 import blbl.cat3399.core.image.ImageUrl
 import blbl.cat3399.core.note.NoteImageRepository
 import blbl.cat3399.core.net.BiliClient
+import blbl.cat3399.core.prefs.AppPrefs
 import blbl.cat3399.core.ui.cloneInUserScale
+import blbl.cat3399.core.util.AiCommentFilter
 import blbl.cat3399.core.util.Format
 import blbl.cat3399.databinding.ItemPlayerCommentBinding
 
@@ -31,6 +33,7 @@ internal class VideoCommentsAdapter(
     /** 字号覆写：动态评论区用它自己的字号，不影响视频评论区全局设置 */
     private val textSizeSpOverride: Float? = null,
 ) : RecyclerView.Adapter<VideoCommentsAdapter.Vh>() {
+    private val aiExpandedRpids = HashSet<Long>()
     private val items = ArrayList<VideoCommentItem>()
     private val requestedNotePictures = HashSet<Long>()
 
@@ -43,18 +46,25 @@ internal class VideoCommentsAdapter(
         notifyItemRangeChanged(0, itemCount)
     }
 
+    private fun visible(list: List<VideoCommentItem>): List<VideoCommentItem> {
+        if (BiliClient.prefs.commentAiFilterMode != AppPrefs.COMMENT_AI_FILTER_HIDE) return list
+        return list.filterNot { AiCommentFilter.isSuspected(it.userName, it.message) }
+    }
+
     fun setItems(list: List<VideoCommentItem>) {
         items.clear()
-        items.addAll(list)
+        items.addAll(visible(list))
         requestedNotePictures.clear()
         notifyDataSetChanged()
     }
 
     fun appendItems(list: List<VideoCommentItem>) {
         if (list.isEmpty()) return
+        val extra = visible(list)
+        if (extra.isEmpty()) return
         val start = items.size
-        items.addAll(list)
-        notifyItemRangeInserted(start, list.size)
+        items.addAll(extra)
+        notifyItemRangeInserted(start, extra.size)
     }
 
     fun updatePictures(rpid: Long, pictures: List<VideoCommentPicture>) {
@@ -84,9 +94,19 @@ internal class VideoCommentsAdapter(
     override fun onBindViewHolder(holder: Vh, position: Int) {
         val item = items[position]
         maybeRequestNotePictures(item)
+        val aiFolded =
+            BiliClient.prefs.commentAiFilterMode == AppPrefs.COMMENT_AI_FILTER_FOLD &&
+                !aiExpandedRpids.contains(item.rpid) &&
+                AiCommentFilter.isSuspected(item.userName, item.message)
         holder.bind(
             item = item,
             isExpanded = expandedRpids.contains(item.rpid),
+            aiFolded = aiFolded,
+            onUnfoldAi = { rpid ->
+                if (!aiExpandedRpids.add(rpid)) return@bind
+                val pos = holder.bindingAdapterPosition.takeIf { it != RecyclerView.NO_POSITION } ?: position
+                notifyItemChanged(pos)
+            },
             onExpand = { rpid ->
                 if (!expandedRpids.add(rpid)) return@bind
                 val pos =
@@ -159,6 +179,8 @@ internal class VideoCommentsAdapter(
         fun bind(
             item: VideoCommentItem,
             isExpanded: Boolean,
+            aiFolded: Boolean = false,
+            onUnfoldAi: (Long) -> Unit = {},
             onExpand: (Long) -> Unit,
             onClick: (VideoCommentItem) -> Unit,
             onTouchClick: (VideoCommentItem) -> Unit,
@@ -209,6 +231,25 @@ internal class VideoCommentsAdapter(
                 binding.tvMessage,
                 item.message,
                 linkColor = 0xFF9FD6FF.toInt(),
+            )
+            if (aiFolded) {
+                // 疑似 AI 评论：整卡收成一行提示，点一下才展开原文，避免直接抹掉别人的楼层。
+                binding.tvMessage.maxLines = 1
+                binding.tvMessage.ellipsize = TextUtils.TruncateAt.END
+                binding.tvMessage.setTextColor(0xFF9AA0A6.toInt())
+                binding.tvMessage.text = "疑似 AI 评论，点一下展开"
+                binding.tvExpand.visibility = View.GONE
+                binding.rowReplyPreview.visibility = View.GONE
+                binding.rowPictures.visibility = View.GONE
+                binding.rowMeta.visibility = View.GONE
+                binding.root.setOnClickListener {
+                    rootClickFromTouch = false
+                    onUnfoldAi(item.rpid)
+                }
+                return
+            }
+            binding.tvMessage.setTextColor(
+                ContextCompat.getColor(ctx, android.R.color.primary_text_dark),
             )
             updateExpandHint(itemRpid = item.rpid, isExpanded = isExpanded)
             bindPictures(item, onPictureClick)
