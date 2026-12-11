@@ -19,6 +19,8 @@ import blbl.cat3399.databinding.ItemStoryCardBinding
 import blbl.cat3399.feature.player.PlayerActivity
 import blbl.cat3399.feature.player.PlayerPlaylistItem
 import blbl.cat3399.feature.player.PlayerPlaylistStore
+import blbl.cat3399.feature.player.VideoCardPlaylistPage
+import blbl.cat3399.feature.player.buildFreshVideoCardPlaylistContinuation
 import blbl.cat3399.core.image.ImageLoader
 import blbl.cat3399.core.model.VideoCard
 import blbl.cat3399.core.net.BiliClient
@@ -107,31 +109,35 @@ class StoryFragment : Fragment() {
 
     private fun openPlayer(item: AppStoryApi.StoryItem) {
         val position = items.indexOfFirst { it.bvid == item.bvid }.coerceAtLeast(0)
-        val playlist = items.map { story ->
-            PlayerPlaylistItem(
-                bvid = story.bvid,
-                cid = story.cid.takeIf { it > 0L },
-                aid = story.aid.takeIf { it > 0L },
-                title = story.title,
+        val playlist = items.map { it.toPlaylistItem() }
+        val cards = items.map { it.toVideoCard() }
+        // 播放器里的列表是一次性快照，续页交给 continuation，往下滑到列表末尾时会继续取新的一条，
+        // 否则打开时的 5 条刷完就到底了。
+        val continuation =
+            buildFreshVideoCardPlaylistContinuation(
+                seedCards = cards,
+                nextCursor = nextDisplayId,
+                hasMore = nextDisplayId <= MAX_PAGES,
+                playlistItemFactory = { it.storyPlaylistItem() },
+            ) { cursor ->
+                val result = runCatching { AppStoryApi.feed(cursor) }
+                val fetched = result.getOrNull().orEmpty()
+                val ok = result.isSuccess && cursor < MAX_PAGES
+                VideoCardPlaylistPage(
+                    cards = fetched.map { it.toVideoCard() },
+                    nextCursor = cursor + 1,
+                    hasMore = ok,
+                    canAdvance = ok,
+                )
+            }
+        val token =
+            PlayerPlaylistStore.put(
+                playlist,
+                index = position,
+                source = "Story",
+                uiCards = cards,
+                continuation = continuation,
             )
-        }
-        val cards = items.map { story ->
-            VideoCard(
-                bvid = story.bvid,
-                cid = story.cid.takeIf { it > 0L },
-                aid = story.aid.takeIf { it > 0L },
-                title = story.title,
-                coverUrl = story.cover,
-                durationSec = story.durationSec.toInt(),
-                ownerName = story.uname,
-                ownerFace = null,
-                view = story.viewCount.takeIf { it > 0L },
-                danmaku = story.danmakuCount.takeIf { it > 0L },
-                pubDate = story.pubdateSec.takeIf { it > 0L },
-                pubDateText = null,
-            )
-        }
-        val token = PlayerPlaylistStore.put(playlist, index = position, source = "Story", uiCards = cards)
         val intent =
             Intent(requireContext(), PlayerActivity::class.java)
                 .putExtra(PlayerActivity.EXTRA_BVID, item.bvid)
@@ -141,6 +147,38 @@ class StoryFragment : Fragment() {
         if (item.cid > 0L) intent.putExtra(PlayerActivity.EXTRA_CID, item.cid)
         startActivity(intent)
     }
+
+    private fun AppStoryApi.StoryItem.toVideoCard(): VideoCard =
+        VideoCard(
+            bvid = bvid,
+            cid = cid.takeIf { it > 0L },
+            aid = aid.takeIf { it > 0L },
+            title = title,
+            coverUrl = cover,
+            durationSec = durationSec.toInt(),
+            ownerName = uname,
+            ownerFace = null,
+            view = viewCount.takeIf { it > 0L },
+            danmaku = danmakuCount.takeIf { it > 0L },
+            pubDate = pubdateSec.takeIf { it > 0L },
+            pubDateText = null,
+        )
+
+    private fun AppStoryApi.StoryItem.toPlaylistItem(): PlayerPlaylistItem =
+        PlayerPlaylistItem(
+            bvid = bvid,
+            cid = cid.takeIf { it > 0L },
+            aid = aid.takeIf { it > 0L },
+            title = title,
+        )
+
+    private fun VideoCard.storyPlaylistItem(): PlayerPlaylistItem =
+        PlayerPlaylistItem(
+            bvid = bvid,
+            cid = cid?.takeIf { it > 0L },
+            aid = aid?.takeIf { it > 0L },
+            title = title,
+        )
 
     override fun onResume() {
         super.onResume()
